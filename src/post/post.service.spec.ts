@@ -35,7 +35,7 @@ describe('PostService', () => {
     jest.clearAllMocks();
   });
   describe('findAll', () => {
-    it('should return paginated posts with correct metadata for first page', async () => {
+    it('should return paginated posts with correct metadata for offset 0', async () => {
       const mockPosts = Array.from({ length: 10 }, (_, i) => ({
         id: `post-${i + 1}`,
         title: `Post ${i + 1}`,
@@ -66,24 +66,24 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 1, limit: 10 });
+      const result = await service.findAll({ offset: 0, limit: 10 });
 
       expect(result).toBeInstanceOf(PaginatedPostsDto);
       expect(result.data).toHaveLength(10);
       expect(result.meta.total).toBe(25);
-      expect(result.meta.page).toBe(1);
+      expect(result.meta.offset).toBe(0);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(3); // Math.ceil(25 / 10)
-      expect(result.meta.hasNextPage).toBe(true); // 1 * 10 < 25
-      expect(result.meta.hasPreviousPage).toBe(false); // 1 > 1 is false
+      expect(result.meta.nextOffset).toBe(10);
+      expect(result.meta.hasNextPage).toBe(true); // 0 + 10 < 25
+      expect(result.meta.hasPreviousPage).toBe(false); // 0 > 0 is false
     });
 
-    it('should return correct pagination metadata for middle page', async () => {
+    it('should return correct pagination metadata for middle offset', async () => {
       const mockPosts = Array.from({ length: 10 }, (_, i) => ({
-        id: `post-${i + 11}`,
-        title: `Post ${i + 11}`,
-        image_url: `https://example.com/image${i + 11}.jpg`,
-        image_path: `path/to/image${i + 11}.jpg`,
+        id: `post-${i + 21}`,
+        title: `Post ${i + 21}`,
+        image_url: `https://example.com/image${i + 21}.jpg`,
+        image_path: `path/to/image${i + 21}.jpg`,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }));
@@ -109,17 +109,17 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 3, limit: 10 });
+      const result = await service.findAll({ offset: 20, limit: 10 });
 
       expect(result.meta.total).toBe(50);
-      expect(result.meta.page).toBe(3);
+      expect(result.meta.offset).toBe(20);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(5); // Math.ceil(50 / 10)
-      expect(result.meta.hasNextPage).toBe(true); // 3 * 10 < 50
-      expect(result.meta.hasPreviousPage).toBe(true); // 3 > 1
+      expect(result.meta.nextOffset).toBe(30);
+      expect(result.meta.hasNextPage).toBe(true); // 20 + 10 < 50
+      expect(result.meta.hasPreviousPage).toBe(true); // 20 > 0
     });
 
-    it('should return correct pagination metadata for last page', async () => {
+    it('should return correct pagination metadata for last offset', async () => {
       const mockPosts = Array.from({ length: 5 }, (_, i) => ({
         id: `post-${i + 21}`,
         title: `Post ${i + 21}`,
@@ -150,18 +150,18 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 3, limit: 10 });
+      const result = await service.findAll({ offset: 20, limit: 10 });
 
       expect(result.data).toHaveLength(5);
       expect(result.meta.total).toBe(25);
-      expect(result.meta.page).toBe(3);
+      expect(result.meta.offset).toBe(20);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(3); // Math.ceil(25 / 10)
-      expect(result.meta.hasNextPage).toBe(false); // 3 * 10 < 25 is false (30 < 25)
-      expect(result.meta.hasPreviousPage).toBe(true); // 3 > 1
+      expect(result.meta.nextOffset).toBe(null); // 20 + 10 >= 25
+      expect(result.meta.hasNextPage).toBe(false); // 20 + 10 >= 25
+      expect(result.meta.hasPreviousPage).toBe(true); // 20 > 0
     });
 
-    it('should handle exact page boundary correctly', async () => {
+    it('should handle exact boundary correctly', async () => {
       const mockPosts = Array.from({ length: 10 }, (_, i) => ({
         id: `post-${i + 11}`,
         title: `Post ${i + 11}`,
@@ -192,17 +192,17 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 2, limit: 10 });
+      const result = await service.findAll({ offset: 10, limit: 10 });
 
       expect(result.meta.total).toBe(20);
-      expect(result.meta.page).toBe(2);
+      expect(result.meta.offset).toBe(10);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(2); // Math.ceil(20 / 10)
-      expect(result.meta.hasNextPage).toBe(false); // 2 * 10 < 20 is false (20 < 20)
-      expect(result.meta.hasPreviousPage).toBe(true); // 2 > 1
+      expect(result.meta.nextOffset).toBe(null); // 10 + 10 >= 20
+      expect(result.meta.hasNextPage).toBe(false); // 10 + 10 >= 20
+      expect(result.meta.hasPreviousPage).toBe(true); // 10 > 0
     });
 
-    it('should handle different page sizes correctly', async () => {
+    it('should handle different limit sizes correctly', async () => {
       const mockPosts = Array.from({ length: 5 }, (_, i) => ({
         id: `post-${i + 1}`,
         title: `Post ${i + 1}`,
@@ -233,14 +233,14 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 1, limit: 5 });
+      const result = await service.findAll({ offset: 0, limit: 5 });
 
       expect(result.meta.total).toBe(23);
-      expect(result.meta.page).toBe(1);
+      expect(result.meta.offset).toBe(0);
       expect(result.meta.limit).toBe(5);
-      expect(result.meta.totalPages).toBe(5); // Math.ceil(23 / 5)
-      expect(result.meta.hasNextPage).toBe(true); // 1 * 5 < 23
-      expect(result.meta.hasPreviousPage).toBe(false); // 1 > 1 is false
+      expect(result.meta.nextOffset).toBe(5);
+      expect(result.meta.hasNextPage).toBe(true); // 0 + 5 < 23
+      expect(result.meta.hasPreviousPage).toBe(false); // 0 > 0 is false
     });
 
     it('should handle empty results correctly', async () => {
@@ -265,15 +265,15 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      const result = await service.findAll({ page: 1, limit: 10 });
+      const result = await service.findAll({ offset: 0, limit: 10 });
 
       expect(result.data).toHaveLength(0);
       expect(result.meta.total).toBe(0);
-      expect(result.meta.page).toBe(1);
+      expect(result.meta.offset).toBe(0);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(0); // Math.ceil(0 / 10)
-      expect(result.meta.hasNextPage).toBe(false); // 1 * 10 < 0 is false
-      expect(result.meta.hasPreviousPage).toBe(false); // 1 > 1 is false
+      expect(result.meta.nextOffset).toBe(null);
+      expect(result.meta.hasNextPage).toBe(false); // 0 + 10 >= 0 is false
+      expect(result.meta.hasPreviousPage).toBe(false); // 0 > 0 is false
     });
 
     it('should use default pagination values when not provided', async () => {
@@ -309,9 +309,9 @@ describe('PostService', () => {
 
       const result = await service.findAll({});
 
-      expect(result.meta.page).toBe(1);
+      expect(result.meta.offset).toBe(0);
       expect(result.meta.limit).toBe(10);
-      expect(mockRange).toHaveBeenCalledWith(0, 9); // (1-1)*10 to (1-1)*10 + 10 - 1
+      expect(mockRange).toHaveBeenCalledWith(0, 9); // offset 0 to 0 + 10 - 1
     });
 
     it('should calculate correct range for pagination', async () => {
@@ -337,22 +337,22 @@ describe('PostService', () => {
         range: mockRange,
       });
 
-      // Test page 1, limit 10: should be range 0-9
-      await service.findAll({ page: 1, limit: 10 });
+      // Test offset 0, limit 10: should be range 0-9
+      await service.findAll({ offset: 0, limit: 10 });
       expect(mockRange).toHaveBeenLastCalledWith(0, 9);
 
-      // Test page 2, limit 10: should be range 10-19
-      await service.findAll({ page: 2, limit: 10 });
+      // Test offset 10, limit 10: should be range 10-19
+      await service.findAll({ offset: 10, limit: 10 });
       expect(mockRange).toHaveBeenLastCalledWith(10, 19);
 
-      // Test page 3, limit 15: should be range 30-44
-      await service.findAll({ page: 3, limit: 15 });
+      // Test offset 30, limit 15: should be range 30-44
+      await service.findAll({ offset: 30, limit: 15 });
       expect(mockRange).toHaveBeenLastCalledWith(30, 44);
     });
 
-    it('should handle real database scenario: 11 posts = 2 pages (10 + 1)', async () => {
-      // Page 1: 10 posts
-      const mockPostsPage1 = Array.from({ length: 10 }, (_, i) => ({
+    it('should handle changing limit sizes correctly: first 10, then 3 more', async () => {
+      // First request: offset 0, limit 10 - gets posts 1-10
+      const mockPostsFirst = Array.from({ length: 10 }, (_, i) => ({
         id: `post-${i + 1}`,
         title: `Post ${i + 1}`,
         image_url: `https://example.com/image${i + 1}.jpg`,
@@ -361,9 +361,9 @@ describe('PostService', () => {
         updated_at: new Date().toISOString(),
       }));
 
-      const mockOrderPage1 = jest.fn().mockReturnThis();
-      const mockRangePage1 = jest.fn().mockResolvedValue({
-        data: mockPostsPage1,
+      const mockOrderFirst = jest.fn().mockReturnThis();
+      const mockRangeFirst = jest.fn().mockResolvedValue({
+        data: mockPostsFirst,
         error: null,
       });
 
@@ -373,27 +373,28 @@ describe('PostService', () => {
             return Promise.resolve({ count: 11, error: null });
           }
           return {
-            order: mockOrderPage1,
+            order: mockOrderFirst,
           };
         }),
       });
 
-      mockOrderPage1.mockReturnValue({
-        range: mockRangePage1,
+      mockOrderFirst.mockReturnValue({
+        range: mockRangeFirst,
       });
 
-      const resultPage1 = await service.findAll({ page: 1, limit: 10 });
+      const resultFirst = await service.findAll({ offset: 0, limit: 10 });
 
-      expect(resultPage1.data).toHaveLength(10);
-      expect(resultPage1.meta.total).toBe(11);
-      expect(resultPage1.meta.page).toBe(1);
-      expect(resultPage1.meta.limit).toBe(10);
-      expect(resultPage1.meta.totalPages).toBe(2); // Math.ceil(11 / 10)
-      expect(resultPage1.meta.hasNextPage).toBe(true); // 1 * 10 < 11
-      expect(resultPage1.meta.hasPreviousPage).toBe(false); // 1 > 1 is false
+      expect(resultFirst.data).toHaveLength(10);
+      expect(resultFirst.meta.total).toBe(11);
+      expect(resultFirst.meta.offset).toBe(0);
+      expect(resultFirst.meta.limit).toBe(10);
+      expect(resultFirst.meta.nextOffset).toBe(10); // Continue from 10
+      expect(resultFirst.meta.hasNextPage).toBe(true); // 0 + 10 < 11
+      expect(resultFirst.meta.hasPreviousPage).toBe(false); // 0 > 0 is false
+      expect(mockRangeFirst).toHaveBeenCalledWith(0, 9);
 
-      // Page 2: 1 post
-      const mockPostsPage2 = [
+      // Second request: offset 10, limit 3 - gets post 11 (only 1 remaining)
+      const mockPostsSecond = [
         {
           id: 'post-11',
           title: 'Post 11',
@@ -404,9 +405,9 @@ describe('PostService', () => {
         },
       ];
 
-      const mockOrderPage2 = jest.fn().mockReturnThis();
-      const mockRangePage2 = jest.fn().mockResolvedValue({
-        data: mockPostsPage2,
+      const mockOrderSecond = jest.fn().mockReturnThis();
+      const mockRangeSecond = jest.fn().mockResolvedValue({
+        data: mockPostsSecond,
         error: null,
       });
 
@@ -416,24 +417,25 @@ describe('PostService', () => {
             return Promise.resolve({ count: 11, error: null });
           }
           return {
-            order: mockOrderPage2,
+            order: mockOrderSecond,
           };
         }),
       });
 
-      mockOrderPage2.mockReturnValue({
-        range: mockRangePage2,
+      mockOrderSecond.mockReturnValue({
+        range: mockRangeSecond,
       });
 
-      const resultPage2 = await service.findAll({ page: 2, limit: 10 });
+      const resultSecond = await service.findAll({ offset: 10, limit: 3 });
 
-      expect(resultPage2.data).toHaveLength(1);
-      expect(resultPage2.meta.total).toBe(11);
-      expect(resultPage2.meta.page).toBe(2);
-      expect(resultPage2.meta.limit).toBe(10);
-      expect(resultPage2.meta.totalPages).toBe(2); // Math.ceil(11 / 10)
-      expect(resultPage2.meta.hasNextPage).toBe(false); // 2 * 10 < 11 is false (20 < 11)
-      expect(resultPage2.meta.hasPreviousPage).toBe(true); // 2 > 1
+      expect(resultSecond.data).toHaveLength(1); // Only 1 post remaining
+      expect(resultSecond.meta.total).toBe(11);
+      expect(resultSecond.meta.offset).toBe(10);
+      expect(resultSecond.meta.limit).toBe(3);
+      expect(resultSecond.meta.nextOffset).toBe(null); // 10 + 3 >= 11
+      expect(resultSecond.meta.hasNextPage).toBe(false); // 10 + 3 >= 11
+      expect(resultSecond.meta.hasPreviousPage).toBe(true); // 10 > 0
+      expect(mockRangeSecond).toHaveBeenCalledWith(10, 12);
     });
   });
 });

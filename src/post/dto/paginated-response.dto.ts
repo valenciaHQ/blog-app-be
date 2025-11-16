@@ -4,22 +4,23 @@ export class PaginatedPostsDto {
   data: Post[];
   meta: {
     total: number;
-    page: number;
+    offset: number;
     limit: number;
-    totalPages: number;
+    nextOffset: number | null;
     hasNextPage: boolean;
     hasPreviousPage: boolean;
   };
 
-  constructor(posts: Post[], total: number, page: number, limit: number) {
+  constructor(posts: Post[], total: number, offset: number, limit: number) {
     this.data = posts;
+    const nextOffset = offset + limit;
     this.meta = {
       total,
-      page,
+      offset,
       limit,
-      totalPages: Math.ceil(total / limit),
-      hasNextPage: page * limit < total,
-      hasPreviousPage: page > 1,
+      nextOffset: nextOffset < total ? nextOffset : null,
+      hasNextPage: nextOffset < total,
+      hasPreviousPage: offset > 0,
     };
   }
 }
