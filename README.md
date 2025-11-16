@@ -6,7 +6,195 @@
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Already a pro? Just edit this # Blog Backend API - NestJS + Supabase
+
+A RESTful API built with NestJS and TypeScript for a blog application, using Supabase PostgreSQL as the database.
+
+## Features
+
+- 🚀 Built with NestJS and TypeScript
+- 🗄️ PostgreSQL database hosted on Supabase
+- 🔄 TypeORM for database management
+- ✅ Input validation with class-validator
+- 🌐 CORS enabled
+- 📝 Blog post CRUD operations
+
+## API Endpoints
+
+### Get All Posts
+```
+GET /api/post
+```
+Returns all blog posts ordered by creation date (newest first).
+
+### Get Single Post
+```
+GET /api/post/:id
+```
+Returns a specific post by ID.
+
+**Parameters:**
+- `id` (string, UUID): The post ID
+
+**Responses:**
+- 200: Post found
+- 404: Post not found
+
+### Create Post
+```
+POST /api/post
+```
+Creates a new blog post.
+
+**Request Body:**
+```json
+{
+  "title": "My Blog Post Title",
+  "image": "https://example.com/image.jpg"
+}
+```
+
+**Fields:**
+- `title` (string, required): Post title (max 255 characters)
+- `image` (string, required): URL or path to the post image
+
+**Response:** Returns the created post with generated ID and timestamps.
+
+## Database Schema
+
+### Post Entity
+| Field | Type | Description |
+|-------|------|-------------|
+| id | UUID | Primary key (auto-generated) |
+| title | VARCHAR(255) | Post title |
+| image | TEXT | Image URL/path |
+| createdAt | TIMESTAMP | Creation timestamp |
+| updatedAt | TIMESTAMP | Last update timestamp |
+
+## Setup Instructions
+
+### Prerequisites
+- Node.js (v18 or higher)
+- npm or yarn
+- Supabase account with PostgreSQL database
+
+### Installation
+
+1. **Install dependencies:**
+```bash
+npm install
+```
+
+2. **Configure environment variables:**
+
+The `.env` file is already configured with your Supabase credentials:
+```env
+DB_HOST=db.ecbhwcdodgvqgdvblalo.supabase.co
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=litebox
+DB_DATABASE=postgres
+PORT=3000
+```
+
+3. **Run the application:**
+
+Development mode (with auto-reload):
+```bash
+npm run start:dev
+```
+
+Production mode:
+```bash
+npm run build
+npm run start:prod
+```
+
+The API will be available at `http://localhost:3000`
+
+## Project Structure
+
+```
+src/
+├── post/
+│   ├── dto/
+│   │   └── create-post.dto.ts      # Data transfer object for creating posts
+│   ├── entities/
+│   │   └── post.entity.ts          # Post database entity
+│   ├── post.controller.ts          # API endpoints
+│   ├── post.service.ts             # Business logic
+│   └── post.module.ts              # Post module configuration
+├── app.module.ts                    # Main application module
+└── main.ts                          # Application entry point
+```
+
+## Database Auto-Sync
+
+TypeORM is configured with `synchronize: true`, which automatically creates/updates the database schema based on your entities. The `posts` table will be created automatically when you first run the application.
+
+⚠️ **Important:** In production, set `synchronize: false` and use migrations instead.
+
+## Testing the API
+
+### Using cURL
+
+**Create a post:**
+```bash
+curl -X POST http://localhost:3000/api/post \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "My First Blog Post",
+    "image": "https://example.com/image.jpg"
+  }'
+```
+
+**Get all posts:**
+```bash
+curl http://localhost:3000/api/post
+```
+
+**Get a specific post:**
+```bash
+curl http://localhost:3000/api/post/{post-id}
+```
+
+### Using Postman or Insomnia
+
+Import the following endpoints:
+- GET `http://localhost:3000/api/post`
+- GET `http://localhost:3000/api/post/:id`
+- POST `http://localhost:3000/api/post`
+
+For POST requests, use this JSON body:
+```json
+{
+  "title": "Sample Post",
+  "image": "https://example.com/sample.jpg"
+}
+```
+
+## Development Scripts
+
+- `npm run start` - Start the application
+- `npm run start:dev` - Start in development mode (watch mode)
+- `npm run start:debug` - Start in debug mode
+- `npm run build` - Build for production
+- `npm run lint` - Run ESLint
+- `npm run format` - Format code with Prettier
+
+## Technologies Used
+
+- **NestJS** - Progressive Node.js framework
+- **TypeScript** - Typed superset of JavaScript
+- **TypeORM** - ORM for TypeScript and JavaScript
+- **PostgreSQL** - Relational database
+- **Supabase** - Backend as a service platform
+- **class-validator** - Validation decorators
+- **class-transformer** - Transform plain objects to class instances
+
+## License
+
+MIT and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
 
 ## Add your files
 

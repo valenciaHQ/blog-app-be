@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Post Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        form {
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        #response {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        #response.success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        #response.error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .posts-section {
+            margin-top: 40px;
+        }
+        .post-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .post-card img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .post-card h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        .post-meta {
+            font-size: 12px;
+            color: #888;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Create Blog Post</h1>
+        
+        <form id="blogForm">
+            <div class="form-group">
+                <label for="title">Post Title:</label>
+                <input type="text" id="title" name="title" required placeholder="Enter your blog post title">
+            </div>
+            
+            <div class="form-group">
+                <label for="image">Select Image:</label>
+                <input type="file" id="image" name="image" accept="image/*" required>
+            </div>
+            
+            <button type="submit" id="submitBtn">Create Post</button>
+        </form>
+
+        <div id="response"></div>
+
+        <div class="posts-section">
+            <h2>📚 All Blog Posts</h2>
+            <button onclick="loadPosts()" style="margin-bottom: 15px;">Refresh Posts</button>
+            <div id="postsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/post';
+
+        // Handle form submission
+        document.getElementById('blogForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const responseDiv = document.getElementById('response');
+            
+            // Disable submit button
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating...';
+            
+            // Create FormData
+            const formData = new FormData();
+            formData.append('title', document.getElementById('title').value);
+            formData.append('image', document.getElementById('image').files[0]);
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    responseDiv.className = 'success';
+                    responseDiv.style.display = 'block';
+                    responseDiv.innerHTML = `
+                        <strong>Success!</strong> Blog post created successfully!<br>
+                        Post ID: ${data.id}<br>
+                        Title: ${data.title}
+                    `;
+                    
+                    // Reset form
+                    document.getElementById('blogForm').reset();
+                    
+                    // Reload posts
+                    loadPosts();
+                } else {
+                    throw new Error(data.message || 'Failed to create post');
+                }
+            } catch (error) {
+                responseDiv.className = 'error';
+                responseDiv.style.display = 'block';
+                responseDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Post';
+            }
+        });
+
+        // Load all posts
+        async function loadPosts() {
+            const container = document.getElementById('postsContainer');
+            container.innerHTML = '<div class="loading">Loading posts...</div>';
+            
+            try {
+                const response = await fetch(API_URL);
+                const posts = await response.json();
+                
+                if (posts.length === 0) {
+                    container.innerHTML = '<p style="color: #888;">No posts yet. Create your first post!</p>';
+                    return;
+                }
+                
+                container.innerHTML = posts.map(post => `
+                    <div class="post-card">
+                        <h3>${post.title}</h3>
+                        <div class="post-meta">
+                            ID: ${post.id}<br>
+                            Created: ${new Date(post.created_at).toLocaleString()}
+                        </div>
+                        <img src="${post.image_url}" alt="${post.title}" onerror="this.src='https://via.placeholder.com/400x300?text=Image+Not+Found'">
+                    </div>
+                `).join('');
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error loading posts: ${error.message}</div>`;
+            }
+        }
+
+        // Load posts on page load
+        loadPosts();
+    </script>
+</body>
+</html>
