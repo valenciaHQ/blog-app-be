@@ -1,35 +1,63 @@
-# tl-alejandro-valencia-backend
+# Blog Backend API - NestJS + Supabase
 
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this # Blog Backend API - NestJS + Supabase
-
-A RESTful API built with NestJS and TypeScript for a blog application, using Supabase PostgreSQL as the database.
+A RESTful API built with NestJS and TypeScript for a blog application, using Supabase for PostgreSQL database and file storage.
 
 ## Features
 
 - 🚀 Built with NestJS and TypeScript
 - 🗄️ PostgreSQL database hosted on Supabase
-- 🔄 TypeORM for database management
+- 📁 Image storage with Supabase Storage
+- 🖼️ Multipart file upload support
+- 📄 Offset-based pagination for efficient data retrieval
 - ✅ Input validation with class-validator
+- 🧪 Comprehensive unit tests with Jest
 - 🌐 CORS enabled
 - 📝 Blog post CRUD operations
 
 ## API Endpoints
 
-### Get All Posts
+### Get All Posts (Paginated)
 ```
-GET /api/post
+GET /api/posts?offset=0&limit=10
 ```
-Returns all blog posts ordered by creation date (newest first).
+Returns paginated blog posts ordered by creation date (newest first).
+
+**Query Parameters:**
+- `offset` (number, optional, default: 0): Starting position for pagination
+- `limit` (number, optional, default: 10, max: 100): Number of posts to return
+
+**Response:**
+```json
+{
+  "data": [
+    {
+      "id": "uuid",
+      "title": "Post Title",
+      "image_url": "https://...",
+      "image_path": "filename.jpg",
+      "created_at": "2025-11-16T...",
+      "updated_at": "2025-11-16T..."
+    }
+  ],
+  "meta": {
+    "total": 25,
+    "offset": 0,
+    "limit": 10,
+    "nextOffset": 10,
+    "hasNextPage": true,
+    "hasPreviousPage": false
+  }
+}
+```
+
+**Pagination Usage:**
+- First request: `GET /api/posts?limit=10` → Returns posts 1-10 with `nextOffset: 10`
+- Second request: `GET /api/posts?offset=10&limit=10` → Returns posts 11-20 with `nextOffset: 20`
+- Continue using the `nextOffset` value from the response for subsequent requests
 
 ### Get Single Post
 ```
-GET /api/post/:id
+GET /api/posts/:id
 ```
 Returns a specific post by ID.
 
@@ -42,23 +70,25 @@ Returns a specific post by ID.
 
 ### Create Post
 ```
-POST /api/post
+POST /api/posts
 ```
-Creates a new blog post.
+Creates a new blog post with image upload.
 
-**Request Body:**
-```json
-{
-  "title": "My Blog Post Title",
-  "image": "https://example.com/image.jpg"
-}
+**Request:**
+- Content-Type: `multipart/form-data`
+
+**Form Fields:**
+- `title` (string, required): Post title
+- `image` (file, required): Image file to upload
+
+**Response:** Returns the created post with generated ID, public image URL, and timestamps.
+
+**Example using cURL:**
+```bash
+curl -X POST http://localhost:8080/api/posts \
+  -F "title=My Blog Post" \
+  -F "image=@/path/to/image.jpg"
 ```
-
-**Fields:**
-- `title` (string, required): Post title (max 255 characters)
-- `image` (string, required): URL or path to the post image
-
-**Response:** Returns the created post with generated ID and timestamps.
 
 ## Database Schema
 
@@ -66,17 +96,20 @@ Creates a new blog post.
 | Field | Type | Description |
 |-------|------|-------------|
 | id | UUID | Primary key (auto-generated) |
-| title | VARCHAR(255) | Post title |
-| image | TEXT | Image URL/path |
-| createdAt | TIMESTAMP | Creation timestamp |
-| updatedAt | TIMESTAMP | Last update timestamp |
+| title | VARCHAR | Post title |
+| image_url | TEXT | Public URL to the image in Supabase Storage |
+| image_path | TEXT | Storage path of the image |
+| created_at | TIMESTAMP | Creation timestamp |
+| updated_at | TIMESTAMP | Last update timestamp |
 
 ## Setup Instructions
 
 ### Prerequisites
 - Node.js (v18 or higher)
 - npm or yarn
-- Supabase account with PostgreSQL database
+- Supabase account with:
+  - PostgreSQL database
+  - Storage bucket named `blog` (with public access)
 
 ### Installation
 
@@ -87,14 +120,11 @@ npm install
 
 2. **Configure environment variables:**
 
-The `.env` file is already configured with your Supabase credentials:
+Create a `.env` file in the root directory with your Supabase credentials:
 ```env
-DB_HOST=db.ecbhwcdodgvqgdvblalo.supabase.co
-DB_PORT=5432
-DB_USERNAME=postgres
-DB_PASSWORD=litebox
-DB_DATABASE=postgres
-PORT=3000
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-anon-key
+PORT=8080
 ```
 
 3. **Run the application:**
@@ -110,7 +140,7 @@ npm run build
 npm run start:prod
 ```
 
-The API will be available at `http://localhost:3000`
+The API will be available at `http://localhost:8080`
 
 ## Project Structure
 
@@ -118,60 +148,99 @@ The API will be available at `http://localhost:3000`
 src/
 ├── post/
 │   ├── dto/
-│   │   └── create-post.dto.ts      # Data transfer object for creating posts
+│   │   ├── create-post.dto.ts          # DTO for creating posts
+│   │   ├── pagination-query.dto.ts     # DTO for pagination parameters
+│   │   └── paginated-response.dto.ts   # DTO for paginated response
 │   ├── entities/
-│   │   └── post.entity.ts          # Post database entity
-│   ├── post.controller.ts          # API endpoints
-│   ├── post.service.ts             # Business logic
-│   └── post.module.ts              # Post module configuration
-├── app.module.ts                    # Main application module
-└── main.ts                          # Application entry point
+│   │   └── post.entity.ts              # Post database entity
+│   ├── post.controller.ts              # API endpoints
+│   ├── post.service.ts                 # Business logic
+│   ├── post.service.spec.ts            # Unit tests
+│   └── post.module.ts                  # Post module configuration
+├── supabase/
+│   ├── supabase.service.ts             # Supabase client service
+│   └── supabase.module.ts              # Supabase module configuration
+├── app.module.ts                        # Main application module
+└── main.ts                              # Application entry point
 ```
 
-## Database Auto-Sync
+## Testing
 
-TypeORM is configured with `synchronize: true`, which automatically creates/updates the database schema based on your entities. The `posts` table will be created automatically when you first run the application.
+The application includes comprehensive unit tests for the PostService, covering all pagination scenarios and edge cases.
 
-⚠️ **Important:** In production, set `synchronize: false` and use migrations instead.
+### Running Tests
 
-## Testing the API
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage report
+npm run test:cov
+```
+
+### Test Coverage
+
+The test suite covers:
+- **Offset-based pagination**: Validates correct offset calculation and range queries
+- **Changing limit sizes**: Tests pagination continuity when limit changes between requests
+- **Boundary conditions**: Tests first offset, middle offset, and last offset scenarios
+- **Edge cases**: Empty results, exact boundaries, default values
+- **Metadata validation**: Verifies `nextOffset`, `hasNextPage`, and `hasPreviousPage` flags
+
+**Example test scenario:**
+```typescript
+// First request: offset=0, limit=10 → Returns posts 1-10
+// Second request: offset=10, limit=3 → Returns posts 11-13
+// Validates that pagination continues correctly regardless of limit changes
+```
+
+All tests use mocked Supabase client to avoid external dependencies during testing.
+
+## API Usage Examples
 
 ### Using cURL
 
 **Create a post:**
 ```bash
-curl -X POST http://localhost:3000/api/post \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "My First Blog Post",
-    "image": "https://example.com/image.jpg"
-  }'
+curl -X POST http://localhost:8080/api/posts \
+  -F "title=My First Blog Post" \
+  -F "image=@./photo.jpg"
 ```
 
-**Get all posts:**
+**Get first 10 posts:**
 ```bash
-curl http://localhost:3000/api/post
+curl http://localhost:8080/api/posts?limit=10
+```
+
+**Get next 10 posts:**
+```bash
+curl http://localhost:8080/api/posts?offset=10&limit=10
 ```
 
 **Get a specific post:**
 ```bash
-curl http://localhost:3000/api/post/{post-id}
+curl http://localhost:8080/api/posts/{post-id}
 ```
 
 ### Using Postman or Insomnia
 
-Import the following endpoints:
-- GET `http://localhost:3000/api/post`
-- GET `http://localhost:3000/api/post/:id`
-- POST `http://localhost:3000/api/post`
+1. **Create Post:**
+   - Method: POST
+   - URL: `http://localhost:8080/api/posts`
+   - Body: form-data
+     - `title`: "Sample Post"
+     - `image`: [Select File]
 
-For POST requests, use this JSON body:
-```json
-{
-  "title": "Sample Post",
-  "image": "https://example.com/sample.jpg"
-}
-```
+2. **Get Posts:**
+   - Method: GET
+   - URL: `http://localhost:8080/api/posts?offset=0&limit=10`
+
+3. **Get Single Post:**
+   - Method: GET
+   - URL: `http://localhost:8080/api/posts/:id`
 
 ## Development Scripts
 
@@ -181,101 +250,37 @@ For POST requests, use this JSON body:
 - `npm run build` - Build for production
 - `npm run lint` - Run ESLint
 - `npm run format` - Format code with Prettier
+- `npm test` - Run unit tests
+- `npm run test:watch` - Run tests in watch mode
+- `npm run test:cov` - Run tests with coverage report
 
 ## Technologies Used
 
 - **NestJS** - Progressive Node.js framework
 - **TypeScript** - Typed superset of JavaScript
-- **TypeORM** - ORM for TypeScript and JavaScript
-- **PostgreSQL** - Relational database
-- **Supabase** - Backend as a service platform
+- **Supabase** - Backend as a service (PostgreSQL + Storage)
+- **@supabase/supabase-js** - Supabase JavaScript client
 - **class-validator** - Validation decorators
 - **class-transformer** - Transform plain objects to class instances
+- **Jest** - Testing framework
+- **Multer** - Multipart form-data handling
+
+## Key Implementation Details
+
+### Image Upload Flow
+1. Client sends multipart/form-data with title and image file
+2. Server generates unique filename using UUID
+3. Image is uploaded to Supabase Storage bucket `blog`
+4. Public URL is generated for the uploaded image
+5. Post record is created in database with image URL and path
+6. If database insert fails, uploaded image is automatically cleaned up
+
+### Pagination Strategy
+The API uses **offset-based pagination** instead of page-based pagination. This allows clients to:
+- Continue pagination seamlessly even when changing `limit` values between requests
+- Use the `nextOffset` value from the response for the next request
+- Know exactly where to start fetching without calculating page numbers
 
 ## License
 
-MIT and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.com/litebox/internal/challenges/tl-alejandro-valencia-backend.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.com/litebox/internal/challenges/tl-alejandro-valencia-backend/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+MIT
