@@ -44,7 +44,7 @@ export class PostController {
 
   @Get()
   async findAll(@Query() query: PaginationQueryDto): Promise<PaginatedPostsDto> {
-    this.logger.log(`Fetching posts - page: ${query.page}, limit: ${query.limit}`);
+    this.logger.log(`Fetching posts - offset: ${query.offset}, limit: ${query.limit}`);
     const result = await this.postService.findAll(query);
     this.logger.log(`Found ${result.data.length} posts (total: ${result.meta.total})`);
     return result;

@@ -86,11 +86,11 @@ export class PostService {
   }
 
   async findAll(query: PaginationQueryDto): Promise<PaginatedPostsDto> {
-    const { page = 1, limit = 10 } = query;
-    const from = (page - 1) * limit;
+    const { offset = 0, limit = 10 } = query;
+    const from = offset;
     const to = from + limit - 1;
 
-    this.logger.log(`Fetching posts from database - page: ${page}, limit: ${limit}`);
+    this.logger.log(`Fetching posts from database - offset: ${offset}, limit: ${limit}`);
 
     // Get total count
     const { count, error: countError } = await this.supabaseService
@@ -117,7 +117,7 @@ export class PostService {
     }
 
     this.logger.log(`Retrieved ${data?.length || 0} posts (total: ${count})`);
-    return new PaginatedPostsDto(data || [], count || 0, page, limit);
+    return new PaginatedPostsDto(data || [], count || 0, offset, limit);
   }
 
   async findOne(id: string): Promise<Post> {
